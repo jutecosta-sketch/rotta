@@ -17,10 +17,10 @@ export function Misure({ misure, promemoria }: { misure: Misura[]; promemoria?: 
   };
 
   return (
-    <Carta titolo="Misure della settimana" destra="facoltative">
+    <Carta titolo="Misure della settimana" icona="grafico" destra="facoltative">
       {promemoria && (
         <p className="mb-3 rounded-xl bg-attenzione/15 p-3 text-sm text-attenzione">
-          📏 È domenica: non hai ancora inserito peso e vita.
+          È domenica: non hai ancora inserito peso e vita.
         </p>
       )}
       <div className="flex gap-2">

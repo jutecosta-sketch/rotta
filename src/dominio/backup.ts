@@ -1,7 +1,7 @@
 import { IMPOSTAZIONI_PREDEFINITE, REGOLE_PREDEFINITE } from './predefiniti';
 import type { Dati } from './tipi';
 
-export const VERSIONE_SCHEMA = 1;
+export const VERSIONE_SCHEMA = 2;
 
 export const creaBackup = (dati: Dati) =>
   JSON.stringify(
@@ -28,11 +28,15 @@ export function leggiBackup(testo: string): Dati {
   if (!oggetti(b.giorni, 'data') || !oggetti(b.misure, 'settimana') ||
       !oggetti(b.vacanze, 'dal') || !oggetti(b.regole, 'validoDal'))
     throw new Error('Il backup è incompleto o danneggiato.');
+  // i backup della versione 1 non hanno le revisioni
+  const revisioni = b.revisioni ?? [];
+  if (!oggetti(revisioni, 'settimana')) throw new Error('Il backup è incompleto o danneggiato.');
   const imp = b.impostazioni ?? {};
   return {
     giorni: b.giorni,
     misure: b.misure,
     vacanze: b.vacanze,
+    revisioni,
     regole: b.regole.map((r: any) => ({
       ...REGOLE_PREDEFINITE,
       ...r,
@@ -45,5 +49,5 @@ export function leggiBackup(testo: string): Dati {
       nomi: { ...IMPOSTAZIONI_PREDEFINITE.nomi, ...imp.nomi },
       id: 'app',
     },
-  } as Dati;
+  } as unknown as Dati;
 }

@@ -1,16 +1,19 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Icona } from './componenti/Icona';
 import { leggiTutto } from './db/db';
 import { CheckIn } from './schermate/CheckIn';
 import { Home } from './schermate/Home';
 import { Impostazioni } from './schermate/Impostazioni';
+import { Revisione } from './schermate/Revisione';
 import { Statistiche } from './schermate/Statistiche';
 
 const SCHERMATE = [
-  ['#/', '🏠', 'Home', Home],
-  ['#/checkin', '✅', 'Check-in', CheckIn],
-  ['#/statistiche', '📈', 'Statistiche', Statistiche],
-  ['#/impostazioni', '⚙️', 'Impostazioni', Impostazioni],
+  ['#/', 'casa', 'Home', Home],
+  ['#/statistiche', 'grafico', 'Statistiche', Statistiche],
+  ['#/checkin', 'spunta', 'Check-in', CheckIn],
+  ['#/revisione', 'coppa', 'Revisione', Revisione],
+  ['#/impostazioni', 'cursori', 'Opzioni', Impostazioni],
 ] as const;
 
 const ascolta = (f: () => void) => {
@@ -33,7 +36,7 @@ export function App() {
   useEffect(() => {
     scrollTo(0, 0);
   }, [hash]);
-  // Se l'app torna in primo piano il giorno dopo, ridisegna con la data giusta.
+  // Se l'app torna in primo piano più tardi, ridisegna con data e ora giuste.
   useEffect(() => {
     const f = () => document.visibilityState === 'visible' && setGiro((n) => n + 1);
     document.addEventListener('visibilitychange', f);
@@ -46,18 +49,28 @@ export function App() {
 
   return (
     <>
-      <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-28">
+      <main key={corrente[0]} className="entra mx-auto flex max-w-md flex-col gap-4 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-32">
         <Schermata dati={dati} />
       </main>
-      <nav className="fixed inset-x-0 bottom-0 border-t border-rilievo bg-carta pb-[env(safe-area-inset-bottom)]">
-        <div className="mx-auto grid max-w-md grid-cols-4">
-          {SCHERMATE.map(([h, icona, etichetta]) => (
-            <a key={h} href={h} aria-current={corrente[0] === h ? 'page' : undefined}
-              className={`flex flex-col items-center py-2 text-xs ${corrente[0] === h ? 'text-accento' : 'text-tenue'}`}>
-              <span className="text-xl" aria-hidden>{icona}</span>
-              {etichetta}
-            </a>
-          ))}
+      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-bordo bg-carta/90 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+        <div className="mx-auto grid max-w-md grid-cols-5 items-end">
+          {SCHERMATE.map(([h, icona, etichetta]) => {
+            const qui = corrente[0] === h;
+            const centrale = h === '#/checkin';
+            return (
+              <a key={h} href={h} aria-current={qui ? 'page' : undefined}
+                className={`flex flex-col items-center gap-0.5 py-2 text-[11px] ${qui ? 'text-testo' : 'text-tenue'}`}>
+                {centrale ? (
+                  <span className="sfumatura -mt-7 grid size-14 place-items-center rounded-full text-white shadow-lg ring-4 ring-sfondo">
+                    <Icona nome={icona} className="size-7" />
+                  </span>
+                ) : (
+                  <span className={`rounded-full px-3 py-1 ${qui ? 'bg-rilievo' : ''}`}><Icona nome={icona} /></span>
+                )}
+                {etichetta}
+              </a>
+            );
+          })}
         </div>
       </nav>
     </>

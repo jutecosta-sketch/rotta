@@ -136,7 +136,7 @@ describe('statistiche e backup', () => {
     expect(s.map((x) => x.oreSonno).filter((x) => x !== null)).toEqual([7]);
   });
   it('esporta e reimporta senza perdite', () => {
-    const dati = { giorni: [g(0)], misure: [], vacanze: [], regole: [R], impostazioni: IMPOSTAZIONI_PREDEFINITE };
+    const dati = { giorni: [g(0)], misure: [], vacanze: [], regole: [R], impostazioni: IMPOSTAZIONI_PREDEFINITE, revisioni: [] };
     expect(leggiBackup(creaBackup(dati))).toEqual(dati);
   });
   it('rifiuta file estranei', () => {

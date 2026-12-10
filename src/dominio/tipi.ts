@@ -67,6 +67,40 @@ export interface Impostazioni {
   nomeApp: string;
   tema: 'scuro' | 'chiaro';
   nomi: Record<AreaId, string>;
+  /** Giorni abituali di calcio (0 = lunedì), facoltativi. */
+  giorniCalcio: number[];
+}
+
+export type AreaFocus = Exclude<AreaId, 'energia'>;
+export type ObiettivoAdattabile = 'oraLetto' | 'maxSchermo' | 'cervicaleGiorni' | 'corpoSettimana';
+
+export interface Proposta {
+  obiettivo: ObiettivoAdattabile;
+  da: number | string;
+  a: number | string;
+  verso: 'alza' | 'abbassa';
+}
+
+export interface Decisione extends Proposta {
+  accettata: boolean;
+}
+
+export interface Riepilogo {
+  punteggio: number | null;
+  punteggioPrecedente: number | null;
+  migliore: AreaFocus | null;
+  debole: AreaFocus | null;
+  obiettivi: { area: AreaFocus; fatto: number; su: number; raggiunto: boolean }[];
+  vita: { valore: number; delta: number | null } | null;
+  peso: { valore: number; delta: number | null } | null;
+}
+
+export interface Revisione {
+  settimana: string; // lunedì della settimana rivista
+  salvataIl: string;
+  focus: AreaFocus;
+  riepilogo: Riepilogo;
+  decisioni: Decisione[];
 }
 
 export interface Dati {
@@ -75,4 +109,5 @@ export interface Dati {
   vacanze: Vacanza[];
   regole: Regole[];
   impostazioni: Impostazioni;
+  revisioni: Revisione[];
 }

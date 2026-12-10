@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Carta, Pulsante, numero } from '../componenti/ui';
-import { db, ripristina } from '../db/db';
+import { Carta, Pulsante, Titolo, numero } from '../componenti/ui';
+import { db, ripristina, salvaRegole } from '../db/db';
 import { esportaBackup } from '../db/esporta';
 import { leggiBackup } from '../dominio/backup';
 import { formatta, oggiLogico } from '../dominio/date';
@@ -34,14 +34,15 @@ export function Impostazioni({ dati }: { dati: Dati }) {
   const imp = dati.impostazioni;
 
   // Le nuove regole valgono da oggi: il passato resta com'era.
-  const regole = (m: Partial<Regole>) => db.regole.put({ ...r, ...m, validoDal: oggi });
+  const regole = (m: Partial<Regole>) => salvaRegole(m, oggi);
+  const programmata = dati.regole.map((x) => x.validoDal).filter((d) => d > oggi).sort()[0];
   const salvaImp = (m: Partial<Imp>) => db.impostazioni.put({ ...imp, ...m });
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Impostazioni</h1>
-      <p className="rounded-2xl bg-attenzione/15 p-4 text-sm text-attenzione">
-        ⚠️ I dati stanno <b>solo su questo telefono</b>. Se disinstalli l'app, cancelli i dati o perdi il telefono, li
+      <Titolo>Impostazioni</Titolo>
+      <p className="rounded-3xl bg-attenzione/15 p-4 text-sm text-attenzione">
+        I dati stanno <b>solo su questo telefono</b>. Se disinstalli l'app, cancelli i dati o perdi il telefono, li
         perdi. Esporta un backup ogni tanto e conservalo altrove.
       </p>
 
@@ -51,6 +52,9 @@ export function Impostazioni({ dati }: { dati: Dati }) {
 
       <Carta titolo="Obiettivi" destra="le modifiche valgono da oggi">
         <div className="flex flex-col gap-2">
+          {programmata && (
+            <p className="text-xs text-tenue">Dal {formatta(programmata, { day: 'numeric', month: 'long' })} entrano in vigore gli obiettivi accettati nella revisione.</p>
+          )}
           <Riga etichetta="A letto entro le">
             <input type="time" className="w-32" value={r.oraLetto} onChange={(e) => e.target.value && regole({ oraLetto: e.target.value })} />
           </Riga>
@@ -89,6 +93,19 @@ export function Impostazioni({ dati }: { dati: Dati }) {
               <input key={imp.nomi[a]} className="flex-1 text-sm" maxLength={30} defaultValue={imp.nomi[a]} aria-label="Nome area"
                 onBlur={(e) => e.target.value.trim() && salvaImp({ nomi: { ...imp.nomi, [a]: e.target.value.trim() } })} />
             </div>
+          ))}
+        </div>
+      </Carta>
+
+      <Carta titolo="Giorni di calcio" icona="calcio" destra="facoltativi">
+        <p className="mb-3 text-sm text-tenue">Il coach non propone corpo libero in questi giorni e in quelli dopo, se ci sono alternative.</p>
+        <div className="grid grid-cols-7 gap-1">
+          {['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((lettera, n) => (
+            <Pulsante key={n} className="px-0" aria-label={['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'][n]}
+              attivo={imp.giorniCalcio.includes(n)}
+              onClick={() => salvaImp({ giorniCalcio: imp.giorniCalcio.includes(n) ? imp.giorniCalcio.filter((x) => x !== n) : [...imp.giorniCalcio, n] })}>
+              {lettera}
+            </Pulsante>
           ))}
         </div>
       </Carta>
@@ -139,10 +156,10 @@ function Backup() {
   return (
     <div className="flex flex-col gap-2">
       <Pulsante onClick={() => esportaBackup().catch(() => setMessaggio('Esportazione annullata o non riuscita.'))}>
-        ⬇️ Esporta backup
+        Esporta backup
       </Pulsante>
       <label className="flex min-h-11 items-center justify-center rounded-xl bg-rilievo text-sm font-medium">
-        ⬆️ Importa backup
+        Importa backup
         <input type="file" accept=".json,application/json" className="sr-only"
           onChange={(e) => {
             const file = e.target.files?.[0];
@@ -188,7 +205,7 @@ function Vacanze({ dati }: { dati: Dati }) {
         {dati.vacanze.map((v) => (
           <li key={v.id} className="flex items-center justify-between gap-2 text-sm">
             <span>
-              🏖️ {breve(v.dal)} – {breve(v.al)}<br />
+              {breve(v.dal)} – {breve(v.al)}<br />
               <span className="text-tenue">{v.aree.map((a) => nomi[a]).join(', ')}</span>
             </span>
             <Pulsante aria-label="Elimina vacanza" onClick={() => confirm('Eliminare questa vacanza?') && db.vacanze.delete(v.id!)}>✕</Pulsante>

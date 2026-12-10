@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Grafico } from '../componenti/grafici';
 import { Misure } from '../componenti/Misure';
-import { Carta, Scelte } from '../componenti/ui';
+import { Carta, Scelte, Titolo } from '../componenti/ui';
+import { scoperte, SOGLIE } from '../dominio/coach/scoperte';
 import { aggiungiGiorni, lunedi, oggiLogico } from '../dominio/date';
 import { creaContesto } from '../dominio/punteggio';
 import { regoleAl } from '../dominio/regole';
@@ -32,9 +33,12 @@ export function Statistiche({ dati }: { dati: Dati }) {
     ['Dieta rispettata', scrivi(percentualePiena(s.map((x) => x.dieta)), '%')],
   ];
 
+  const trovate = scoperte(c);
+  const registrati = dati.giorni.filter((g) => g.checkin).length;
+
   return (
     <>
-      <h1 className="text-2xl font-bold">Statistiche</h1>
+      <Titolo>Statistiche</Titolo>
       <Scelte colonne={3} valore={giorni} onScelta={setGiorni} opzioni={[[7, '7 giorni'], [30, '30 giorni'], [90, '90 giorni']]} />
       <div className="grid grid-cols-2 gap-2">
         {riepilogo.map(([etichetta, valore]) => (
@@ -45,23 +49,37 @@ export function Statistiche({ dati }: { dati: Dati }) {
         ))}
       </div>
 
+      <Carta titolo="Cosa ho scoperto" icona="scintilla" destra="su tutti i dati">
+        {trovate.length > 0 ? (
+          <ul className="flex flex-col gap-2">
+            {trovate.map((x) => <li key={x.id} className="rounded-2xl bg-rilievo p-3 text-sm">{x.testo}</li>)}
+          </ul>
+        ) : (
+          <p className="text-sm text-tenue">
+            {registrati < SOGLIE.giorniMinimi
+              ? `Servono almeno ${SOGLIE.giorniMinimi} giorni di check-in: ne hai ${registrati}.`
+              : 'Per ora nessuna differenza netta tra i tuoi giorni. Continua a registrare.'}
+          </p>
+        )}
+      </Carta>
+
       <Grafico titolo="Punteggio" dati={punti('punteggio')} dominio={[0, 100]} />
       {r.attive.sonno && (
         <>
-          <Grafico titolo="Ore di sonno" dati={punti('oreSonno')} tipo="barre" riferimento={r.oreSonno} unita=" h" nota={`obiettivo ${r.oreSonno.toLocaleString('it-IT')} h`} />
-          <Grafico titolo="Punti sonno" dati={punti('puntiSonno')} dominio={[0, 100]} nota="orario + ore" />
+          <Grafico titolo="Ore di sonno" colore="var(--color-sonno)" dati={punti('oreSonno')} tipo="barre" riferimento={r.oreSonno} unita=" h" nota={`obiettivo ${r.oreSonno.toLocaleString('it-IT')} h`} />
+          <Grafico titolo="Punti sonno" colore="var(--color-sonno)" dati={punti('puntiSonno')} dominio={[0, 100]} nota="orario + ore" />
         </>
       )}
-      {r.attive.dieta && <Grafico titolo={nomi.dieta} dati={punti('dieta')} tipo="barre" dominio={[0, 100]} />}
+      {r.attive.dieta && <Grafico titolo={nomi.dieta} colore="var(--color-dieta)" dati={punti('dieta')} tipo="barre" dominio={[0, 100]} />}
       {(['corpo', 'calcio'] as const).filter((a) => r.attive[a]).map((a) => (
-        <Grafico key={a} titolo={nomi[a]} tipo="barre" nota="sessioni a settimana"
+        <Grafico key={a} titolo={nomi[a]} colore={`var(--color-${a})`} tipo="barre" nota="sessioni a settimana"
           riferimento={a === 'corpo' ? r.corpoSettimana : r.calcioMin}
           dati={settimane.map((d) => ({ data: d, valore: sessioniSettimana(a, d, c) }))} />
       ))}
-      {r.attive.cervicale && <Grafico titolo={nomi.cervicale} dati={punti('cervicale')} tipo="barre" dominio={[0, 100]} nota="100 = fatto" />}
-      {r.attive.schermo && <Grafico titolo="Tempo schermo" dati={punti('schermo')} tipo="barre" riferimento={r.maxSchermo} unita=" min" nota={`limite ${r.maxSchermo} min`} />}
-      {r.attive.produttivita && <Grafico titolo="Priorità completate" dati={punti('priorita')} tipo="barre" dominio={[0, 3]} />}
-      {r.attive.energia && <Grafico titolo={nomi.energia} dati={punti('energia')} dominio={[1, 5]} />}
+      {r.attive.cervicale && <Grafico titolo={nomi.cervicale} colore="var(--color-cervicale)" dati={punti('cervicale')} tipo="barre" dominio={[0, 100]} nota="100 = fatto" />}
+      {r.attive.schermo && <Grafico titolo="Tempo schermo" colore="var(--color-schermo)" dati={punti('schermo')} tipo="barre" riferimento={r.maxSchermo} unita=" min" nota={`limite ${r.maxSchermo} min`} />}
+      {r.attive.produttivita && <Grafico titolo="Priorità completate" colore="var(--color-produttivita)" dati={punti('priorita')} tipo="barre" dominio={[0, 3]} />}
+      {r.attive.energia && <Grafico titolo={nomi.energia} colore="var(--color-energia)" dati={punti('energia')} dominio={[1, 5]} />}
       <Grafico titolo="Peso" unita=" kg" dominio={['auto', 'auto']} dati={misure.map((m) => ({ data: m.data, valore: m.pesoKg ?? null }))} />
       <Grafico titolo="Girovita" unita=" cm" dominio={['auto', 'auto']} dati={misure.map((m) => ({ data: m.data, valore: m.vitaCm ?? null }))} />
       <Misure misure={dati.misure} />

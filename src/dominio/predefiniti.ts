@@ -24,6 +24,7 @@ export const IMPOSTAZIONI_PREDEFINITE: Impostazioni = {
   id: 'app',
   nomeApp: 'Rotta',
   tema: 'scuro',
+  giorniCalcio: [],
   nomi: {
     sonno: 'Sonno',
     dieta: 'Dieta',
