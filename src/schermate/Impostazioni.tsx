@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { EditorRoutine } from '../componenti/EditorRoutine';
 import { Carta, Pulsante, Titolo, numero } from '../componenti/ui';
 import { db, ripristina, salvaRegole } from '../db/db';
 import { esportaBackup } from '../db/esporta';
@@ -107,6 +108,30 @@ export function Impostazioni({ dati }: { dati: Dati }) {
               {lettera}
             </Pulsante>
           ))}
+        </div>
+      </Carta>
+
+      <EditorRoutine dati={dati} tipo="cervicale" />
+      <EditorRoutine dati={dati} tipo="corpo" />
+
+      <Carta titolo="Record da tracciare" icona="corpo" destra="nelle misure settimanali">
+        <div className="flex flex-col gap-2">
+          {imp.eserciziRecord.map((e) => (
+            <div key={e} className="flex items-center justify-between gap-2 text-sm">
+              <span>{e}</span>
+              <Pulsante aria-label={`Togli ${e}`} onClick={() => salvaImp({ eserciziRecord: imp.eserciziRecord.filter((x) => x !== e) })}>✕</Pulsante>
+            </div>
+          ))}
+          <form className="flex gap-2" onSubmit={(ev) => {
+            ev.preventDefault();
+            const campo = ev.currentTarget.elements.namedItem('esercizio') as HTMLInputElement;
+            const nome = campo.value.trim();
+            if (nome && !imp.eserciziRecord.includes(nome)) salvaImp({ eserciziRecord: [...imp.eserciziRecord, nome] });
+            campo.value = '';
+          }}>
+            <input name="esercizio" className="flex-1 text-sm" placeholder="es. Piegamenti alle parallele" maxLength={30} />
+            <Pulsante type="submit">Aggiungi</Pulsante>
+          </form>
         </div>
       </Carta>
 

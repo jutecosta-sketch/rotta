@@ -82,7 +82,11 @@ export function Statistiche({ dati }: { dati: Dati }) {
       {r.attive.energia && <Grafico titolo={nomi.energia} colore="var(--color-energia)" dati={punti('energia')} dominio={[1, 5]} />}
       <Grafico titolo="Peso" unita=" kg" dominio={['auto', 'auto']} dati={misure.map((m) => ({ data: m.data, valore: m.pesoKg ?? null }))} />
       <Grafico titolo="Girovita" unita=" cm" dominio={['auto', 'auto']} dati={misure.map((m) => ({ data: m.data, valore: m.vitaCm ?? null }))} />
-      <Misure misure={dati.misure} />
+      {dati.impostazioni.eserciziRecord.map((e) => (
+        <Grafico key={e} titolo={`Record ${e}`} colore="var(--color-corpo)" nota="massimo consecutivo"
+          dati={misure.map((m) => ({ data: m.data, valore: m.record?.[e] ?? null }))} />
+      ))}
+      <Misure misure={dati.misure} esercizi={dati.impostazioni.eserciziRecord} />
     </>
   );
 }

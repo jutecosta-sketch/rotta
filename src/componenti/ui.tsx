@@ -72,7 +72,7 @@ export function Barra({ valore, massimo, colore = 'var(--color-accento)' }: { va
 }
 
 /** Anello del punteggio 0-100. */
-export function Anello({ valore }: { valore: number | null }) {
+export function Anello({ valore, testo }: { valore: number | null; testo?: string }) {
   const giro = 2 * Math.PI * 52;
   return (
     <div className="relative size-40 flex-none">
@@ -90,7 +90,7 @@ export function Anello({ valore }: { valore: number | null }) {
         )}
       </svg>
       <div className="absolute inset-0 grid place-items-center">
-        <span className="text-5xl font-bold tracking-tight">{valore ?? '–'}</span>
+        <span className="text-5xl font-bold tracking-tight">{testo ?? valore ?? '–'}</span>
       </div>
     </div>
   );

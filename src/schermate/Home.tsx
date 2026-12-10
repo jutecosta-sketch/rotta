@@ -90,7 +90,24 @@ export function Home({ dati }: { dati: Dati }) {
         )}
       </Carta>
 
-      {promemoria && <Misure misure={dati.misure} promemoria />}
+      {(r.attive.cervicale || r.attive.corpo) && (
+        <div className="flex gap-3">
+          {r.attive.cervicale && (
+            <a href="#/routine-cervicale" className="flex flex-1 items-center gap-3 rounded-3xl border border-bordo bg-carta p-3 transition active:scale-95">
+              <Distintivo nome="cervicale" />
+              <span className="text-sm font-semibold">Inizia routine</span>
+            </a>
+          )}
+          {r.attive.corpo && (
+            <a href="#/routine-corpo" className="flex flex-1 items-center gap-3 rounded-3xl border border-bordo bg-carta p-3 transition active:scale-95">
+              <Distintivo nome="corpo" />
+              <span className="text-sm font-semibold">Corpo libero</span>
+            </a>
+          )}
+        </div>
+      )}
+
+      {promemoria && <Misure misure={dati.misure} esercizi={dati.impostazioni.eserciziRecord} promemoria />}
 
       {r.attive.produttivita && !inPausa('produttivita', oggi, dati.vacanze) && (
         <Priorita key={oggi} data={oggi} iniziali={giorno?.priorita} />

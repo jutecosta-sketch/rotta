@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buona, cattiva, data, settimana, VACANZA } from '../coach/fixture';
 import { IMPOSTAZIONI_PREDEFINITE, REGOLE_PREDEFINITE } from '../predefiniti';
+import { passi, segnaRoutine } from '../routine';
 import type { Dati, Giorno } from '../tipi';
 import { BADGE, badgeNuovi } from './badge';
 import { XP } from './config';
@@ -97,5 +98,16 @@ describe('sfide', () => {
   it('la domanda nuova conta solo i sì', () => {
     const giorni = settimana(0, (i) => ({ sfida: i < 4 }));
     expect(progresso(sfidaDa('telefono-mattino')!, data(0, 0), c(giorni))).toMatchObject({ fatti: 4, completata: false });
+  });
+});
+
+describe('routine guidata', () => {
+  it('sdoppia gli esercizi con due lati', () => {
+    const p = passi([{ id: '1', nome: 'Collo', secondi: 30, lati: true }, { id: '2', nome: 'Mento', ripetizioni: 10, lati: false }]);
+    expect(p.map((x) => x.lato)).toEqual(['destra', 'sinistra', undefined]);
+  });
+  it('segna il check-in senza perdere il resto', () => {
+    expect(segnaRoutine('cervicale', undefined)).toEqual({ cervicale: true });
+    expect(segnaRoutine('corpo', { data: data(0, 0), allenamento: ['calcio'] })).toEqual({ allenamento: ['calcio', 'corpo'] });
   });
 });

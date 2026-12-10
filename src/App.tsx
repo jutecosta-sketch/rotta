@@ -7,6 +7,8 @@ import { oggiLogico } from './dominio/date';
 import { badgeNuovi } from './dominio/gioco/badge';
 import { guadagni } from './dominio/gioco/xp';
 import { Bacheca } from './schermate/Bacheca';
+import { Routine } from './schermate/Routine';
+import type { Dati } from './dominio/tipi';
 import { CheckIn } from './schermate/CheckIn';
 import { Home } from './schermate/Home';
 import { Impostazioni } from './schermate/Impostazioni';
@@ -24,7 +26,11 @@ const SCHERMATE = [
 ] as const;
 
 // schermate raggiunte dalla home, senza voce nella barra
-const ALTRE: Partial<Record<string, typeof Bacheca>> = { '#/bacheca': Bacheca };
+const ALTRE: Partial<Record<string, (p: { dati: Dati }) => React.ReactNode>> = {
+  '#/bacheca': Bacheca,
+  '#/routine-cervicale': ({ dati }) => <Routine dati={dati} tipo="cervicale" />,
+  '#/routine-corpo': ({ dati }) => <Routine dati={dati} tipo="corpo" />,
+};
 
 const ascolta = (f: () => void) => {
   addEventListener('hashchange', f);
@@ -69,7 +75,7 @@ export function App() {
     <>
       <main key={corrente?.[0] ?? hash} className="entra mx-auto flex max-w-md flex-col gap-4 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-32">
         <Suspense fallback={null}>
-          <Schermata dati={dati} />
+          <Schermata key={hash} dati={dati} />
         </Suspense>
       </main>
       <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-bordo bg-carta/90 pb-[env(safe-area-inset-bottom)] backdrop-blur">
