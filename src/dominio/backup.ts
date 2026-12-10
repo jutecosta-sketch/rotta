@@ -1,7 +1,7 @@
 import { IMPOSTAZIONI_PREDEFINITE, REGOLE_PREDEFINITE } from './predefiniti';
 import type { Dati } from './tipi';
 
-export const VERSIONE_SCHEMA = 2;
+export const VERSIONE_SCHEMA = 3;
 
 export const creaBackup = (dati: Dati) =>
   JSON.stringify(
@@ -31,12 +31,22 @@ export function leggiBackup(testo: string): Dati {
   // i backup della versione 1 non hanno le revisioni
   const revisioni = b.revisioni ?? [];
   if (!oggetti(revisioni, 'settimana')) throw new Error('Il backup è incompleto o danneggiato.');
+  // tabelle aggiunte dopo la prima versione: nei vecchi backup non ci sono
+  const campi = { xp: 'chiave', badge: 'id', sfide: 'settimana', focus: 'data' } as const;
+  const gioco: Record<string, unknown[]> = {};
+  for (const [tabella, chiave] of Object.entries(campi)) {
+    const righe = b[tabella] ?? [];
+    if (!Array.isArray(righe) || !righe.every((x: any) => x && x[chiave] !== undefined))
+      throw new Error('Il backup è incompleto o danneggiato.');
+    gioco[tabella] = righe;
+  }
   const imp = b.impostazioni ?? {};
   return {
     giorni: b.giorni,
     misure: b.misure,
     vacanze: b.vacanze,
     revisioni,
+    ...gioco,
     regole: b.regole.map((r: any) => ({
       ...REGOLE_PREDEFINITE,
       ...r,
@@ -48,6 +58,7 @@ export function leggiBackup(testo: string): Dati {
       ...imp,
       nomi: { ...IMPOSTAZIONI_PREDEFINITE.nomi, ...imp.nomi },
       id: 'app',
+      timerAttivo: null, // un timer vecchio non va ripreso
     },
   } as unknown as Dati;
 }

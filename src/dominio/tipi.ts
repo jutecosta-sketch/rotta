@@ -29,6 +29,7 @@ export interface Giorno {
   prioritaCompletate?: number;
   energia?: number;
   checkin?: string; // quando è stato salvato il check-in
+  sfida?: boolean; // risposta alla domanda della sfida attiva
 }
 
 export interface Regole {
@@ -60,6 +61,7 @@ export interface Misura {
   data: string;
   pesoKg?: number;
   vitaCm?: number;
+  record?: Record<string, number>; // massimo di ripetizioni per esercizio
 }
 
 export interface Impostazioni {
@@ -69,6 +71,61 @@ export interface Impostazioni {
   nomi: Record<AreaId, string>;
   /** Giorni abituali di calcio (0 = lunedì), facoltativi. */
   giorniCalcio: number[];
+  routine: Record<TipoRoutine, Esercizio[]>;
+  eserciziRecord: string[];
+  timer: ConfigTimer;
+  timerAttivo: TimerAttivo | null;
+  livelloVisto: number;
+}
+
+export type TipoRoutine = 'cervicale' | 'corpo';
+
+export interface Esercizio {
+  id: string;
+  nome: string;
+  secondi?: number;
+  ripetizioni?: number;
+  lati: boolean; // da fare a destra e a sinistra
+}
+
+export interface ConfigTimer {
+  lavoro: number; // minuti
+  pausa: number;
+  pausaLunga: number;
+  ogni: number; // pausa lunga ogni N sessioni
+}
+
+export type FaseTimer = 'lavoro' | 'pausa' | 'pausaLunga';
+
+export interface TimerAttivo {
+  fase: FaseTimer;
+  inizio: number; // timestamp in ms, spostato in avanti dopo una pausa
+  durata: number; // ms
+  fermoA?: number; // se in pausa
+  priorita?: string;
+}
+
+export interface VoceXp {
+  chiave: string; // unica: lo stesso guadagno non si ripete
+  data: string;
+  punti: number;
+}
+
+export interface BadgeSbloccato {
+  id: string;
+  data: string;
+}
+
+export interface SceltaSfida {
+  settimana: string; // lunedì
+  sfida: string | null; // null = nessuna
+}
+
+export interface SessioneFocus {
+  inizio: number;
+  data: string;
+  minuti: number;
+  priorita?: string;
 }
 
 export type AreaFocus = Exclude<AreaId, 'energia'>;
@@ -110,4 +167,8 @@ export interface Dati {
   regole: Regole[];
   impostazioni: Impostazioni;
   revisioni: Revisione[];
+  xp: VoceXp[];
+  badge: BadgeSbloccato[];
+  sfide: SceltaSfida[];
+  focus: SessioneFocus[];
 }

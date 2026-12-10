@@ -25,6 +25,24 @@ export const IMPOSTAZIONI_PREDEFINITE: Impostazioni = {
   nomeApp: 'Rotta',
   tema: 'scuro',
   giorniCalcio: [],
+  // esempi da adattare alle indicazioni del proprio fisioterapista
+  routine: {
+    cervicale: [
+      { id: 'e1', nome: 'Retrazione del mento', ripetizioni: 10, lati: false },
+      { id: 'e2', nome: 'Inclinazione laterale del collo', secondi: 30, lati: true },
+      { id: 'e3', nome: 'Rotazione delle spalle indietro', ripetizioni: 10, lati: false },
+      { id: 'e4', nome: 'Apertura del petto allo stipite', secondi: 30, lati: false },
+    ],
+    corpo: [
+      { id: 'c1', nome: 'Flessioni', ripetizioni: 12, lati: false },
+      { id: 'c2', nome: 'Trazioni', ripetizioni: 6, lati: false },
+      { id: 'c3', nome: 'Plank', secondi: 40, lati: false },
+    ],
+  },
+  eserciziRecord: ['Trazioni', 'Flessioni'],
+  timer: { lavoro: 25, pausa: 5, pausaLunga: 15, ogni: 4 },
+  timerAttivo: null,
+  livelloVisto: 1,
   nomi: {
     sonno: 'Sonno',
     dieta: 'Dieta',

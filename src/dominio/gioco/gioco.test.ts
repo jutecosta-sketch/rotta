@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { buona, cattiva, data, settimana, VACANZA } from '../coach/fixture';
+import { IMPOSTAZIONI_PREDEFINITE, REGOLE_PREDEFINITE } from '../predefiniti';
+import type { Dati, Giorno } from '../tipi';
+import { BADGE, badgeNuovi } from './badge';
+import { XP } from './config';
+import { livelloDa, xpPerSalire } from './livelli';
+import { guadagni, totaleXp } from './xp';
+
+export const dati = (giorni: Giorno[], extra: Partial<Dati> = {}): Dati => ({
+  giorni, misure: [], vacanze: [], regole: [REGOLE_PREDEFINITE], impostazioni: IMPOSTAZIONI_PREDEFINITE,
+  revisioni: [], xp: [], badge: [], sfide: [], focus: [], ...extra,
+});
+const settimane = (n: number) => Array.from({ length: n }, (_, i) => settimana(i, buona)).flat();
+const ids = (d: Dati, oggi: string) => badgeNuovi(d, oggi).map((b) => b.id);
+
+describe('livelli', () => {
+  it('ogni livello costa circa il 15% in più', () => {
+    expect(xpPerSalire(1)).toBe(100);
+    expect(xpPerSalire(2)).toBe(115);
+    expect(livelloDa(0)).toMatchObject({ livello: 1, nome: 'Mozzo' });
+    expect(livelloDa(100)).toMatchObject({ livello: 2, nelLivello: 0 });
+    expect(livelloDa(100000).nome).toBe('Ammiraglio');
+  });
+});
+
+describe('XP', () => {
+  it('conta anche il passato, senza doppioni', () => {
+    const v = guadagni(dati(settimane(2)), data(1, 6));
+    expect(new Set(v.map((x) => x.chiave)).size).toBe(v.length);
+    expect(v.filter((x) => x.chiave.startsWith('checkin:'))).toHaveLength(14);
+    expect(v.find((x) => x.chiave === 'streak:cervicale:14')?.punti).toBe(XP.streak[14]);
+    expect(v.find((x) => x.chiave === `sett:corpo:${data(0, 0)}`)?.data).toBe(data(0, 0));
+  });
+  it('una giornata storta non toglie nulla', () => {
+    const prima = totaleXp(guadagni(dati(settimane(1)), data(0, 6)));
+    const dopo = totaleXp(guadagni(dati([...settimane(1), ...settimana(1, cattiva)]), data(1, 6)));
+    expect(dopo).toBeGreaterThan(prima);
+  });
+  it('le sessioni focus hanno un tetto giornaliero', () => {
+    const focus = Array.from({ length: 12 }, (_, i) => ({ inizio: i, data: data(0, 0), minuti: 25 }));
+    expect(guadagni(dati([], { focus }), data(0, 0))).toHaveLength(XP.focusMassimoAlGiorno);
+  });
+});
+
+describe('badge', () => {
+  it('sono almeno 15, con id unici', () => {
+    expect(BADGE.length).toBeGreaterThanOrEqual(15);
+    expect(new Set(BADGE.map((b) => b.id)).size).toBe(BADGE.length);
+  });
+  it('si sbloccano con la data giusta, una volta sola', () => {
+    const d = dati(settimane(1));
+    const nuovi = badgeNuovi(d, data(0, 6));
+    expect(nuovi).toContainEqual({ id: 'notti-7', data: data(0, 6) });
+    expect(nuovi).toContainEqual({ id: 'schermo-settimana', data: data(0, 6) });
+    expect(badgeNuovi({ ...d, badge: nuovi }, data(0, 6))).toEqual([]);
+  });
+  it('4 settimane di corpo libero e 30 giorni di cervicale e dieta', () => {
+    expect(ids(dati(settimane(5)), data(4, 6))).toEqual(
+      expect.arrayContaining(['corpo-4', 'cervicale-30', 'dieta-mese', 'calcio-4']),
+    );
+    expect(ids(dati(settimane(3)), data(2, 6))).not.toContain('corpo-4');
+  });
+  it('la vacanza non interrompe il mese di dieta', () => {
+    const giorni = [0, 2, 3, 4, 5].flatMap((i) => settimana(i, buona));
+    expect(ids(dati(giorni, { vacanze: [VACANZA] }), data(5, 6))).toContain('dieta-mese');
+    expect(ids(dati(giorni), data(5, 6))).not.toContain('dieta-mese');
+  });
+  it('il record si sblocca solo superando un valore precedente', () => {
+    const misura = (n: number, v: number) => ({ settimana: data(n, 0), data: data(n, 6), record: { Trazioni: v } });
+    expect(ids(dati([], { misure: [misura(0, 8)] }), data(1, 6))).not.toContain('record');
+    expect(ids(dati([], { misure: [misura(0, 8), misura(1, 9)] }), data(1, 6))).toContain('record');
+  });
+});

@@ -14,7 +14,9 @@ describe('migrazione alla versione 2', () => {
 
     const { db, leggiTutto, salvaRevisione } = await import('./db');
     const dati = await leggiTutto();
-    expect(db.verno).toBe(2);
+    expect(db.verno).toBe(3);
+    expect(dati.xp).toEqual([]);
+    expect(dati.impostazioni.routine.cervicale.length).toBeGreaterThan(0);
     expect(dati.giorni).toHaveLength(1);
     expect(dati.impostazioni).toMatchObject({ nomeApp: 'Mia', giorniCalcio: [] });
     expect(dati.revisioni).toEqual([]);

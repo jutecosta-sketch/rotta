@@ -2,7 +2,7 @@ import Dexie, { type EntityTable } from 'dexie';
 import { IMPOSTAZIONI_PREDEFINITE, REGOLE_PREDEFINITE } from '../dominio/predefiniti';
 import { aggiungiGiorni } from '../dominio/date';
 import { applicaModifica } from '../dominio/regole';
-import type { Dati, Giorno, Impostazioni, Misura, Regole, Revisione, Vacanza } from '../dominio/tipi';
+import type { Dati, Giorno, Impostazioni, Misura, Regole, BadgeSbloccato, Revisione, SceltaSfida, SessioneFocus, Vacanza, VoceXp } from '../dominio/tipi';
 
 export const db = new Dexie('rotta') as Dexie & {
   giorni: EntityTable<Giorno, 'data'>;
@@ -11,10 +11,14 @@ export const db = new Dexie('rotta') as Dexie & {
   regole: EntityTable<Regole, 'validoDal'>;
   impostazioni: EntityTable<Impostazioni, 'id'>;
   revisioni: EntityTable<Revisione, 'settimana'>;
+  xp: EntityTable<VoceXp, 'chiave'>;
+  badge: EntityTable<BadgeSbloccato, 'id'>;
+  sfide: EntityTable<SceltaSfida, 'settimana'>;
+  focus: EntityTable<SessioneFocus, 'inizio'>;
 };
 
 // Per estendere lo schema: NON modificare le versioni esistenti,
-// aggiungi db.version(3).stores({...}).upgrade(tx => ...) e aggiorna VERSIONE_SCHEMA in dominio/backup.ts.
+// aggiungi db.version(4).stores({...}).upgrade(tx => ...) e aggiorna VERSIONE_SCHEMA in dominio/backup.ts.
 db.version(1).stores({
   giorni: 'data',
   misure: 'settimana',
@@ -24,6 +28,8 @@ db.version(1).stores({
 });
 // versione 2 (Coach): solo una tabella in più, i dati esistenti restano dove sono
 db.version(2).stores({ revisioni: 'settimana' });
+// versione 3 (gioco e focus): di nuovo solo tabelle in più
+db.version(3).stores({ xp: 'chiave', badge: 'id', sfide: 'settimana', focus: 'inizio, data' });
 
 db.on('populate', (tx) => {
   tx.table('regole').add(REGOLE_PREDEFINITE);
@@ -31,16 +37,20 @@ db.on('populate', (tx) => {
 });
 
 export async function leggiTutto(): Promise<Dati> {
-  const [giorni, misure, vacanze, regole, impostazioni, revisioni] = await Promise.all([
+  const [giorni, misure, vacanze, regole, impostazioni, revisioni, xp, badge, sfide, focus] = await Promise.all([
     db.giorni.toArray(),
     db.misure.toArray(),
     db.vacanze.toArray(),
     db.regole.toArray(),
     db.impostazioni.get('app'),
     db.revisioni.toArray(),
+    db.xp.toArray(),
+    db.badge.toArray(),
+    db.sfide.toArray(),
+    db.focus.toArray(),
   ]);
   // l'unione con i predefiniti copre i campi aggiunti dopo la prima installazione
-  return { giorni, misure, vacanze, regole, revisioni, impostazioni: { ...IMPOSTAZIONI_PREDEFINITE, ...impostazioni } };
+  return { giorni, misure, vacanze, regole, revisioni, xp, badge, sfide, focus, impostazioni: { ...IMPOSTAZIONI_PREDEFINITE, ...impostazioni } };
 }
 
 export async function salvaGiorno(data: string, modifiche: Partial<Giorno>) {
@@ -52,7 +62,7 @@ export async function salvaGiorno(data: string, modifiche: Partial<Giorno>) {
 
 /** Sostituisce tutti i dati con quelli del backup. */
 export async function ripristina(dati: Dati) {
-  const tabelle = [db.giorni, db.misure, db.vacanze, db.regole, db.impostazioni, db.revisioni];
+  const tabelle = [db.giorni, db.misure, db.vacanze, db.regole, db.impostazioni, db.revisioni, db.xp, db.badge, db.sfide, db.focus];
   await db.transaction('rw', tabelle, async () => {
     await Promise.all(tabelle.map((t) => t.clear()));
     await db.giorni.bulkPut(dati.giorni);
@@ -61,6 +71,10 @@ export async function ripristina(dati: Dati) {
     await db.regole.bulkPut(dati.regole);
     await db.impostazioni.put(dati.impostazioni);
     await db.revisioni.bulkPut(dati.revisioni);
+    await db.xp.bulkPut(dati.xp);
+    await db.badge.bulkPut(dati.badge);
+    await db.sfide.bulkPut(dati.sfide);
+    await db.focus.bulkPut(dati.focus);
   });
 }
 
@@ -81,3 +95,14 @@ export async function salvaRevisione(revisione: Revisione, applica: boolean) {
     }
   });
 }
+
+/** Registra solo i guadagni nuovi: ciò che è stato dato non viene mai tolto. */
+export async function salvaPremi(xp: VoceXp[], badge: BadgeSbloccato[]) {
+  if (!xp.length && !badge.length) return;
+  await db.transaction('rw', db.xp, db.badge, async () => {
+    await db.xp.bulkPut(xp);
+    await db.badge.bulkPut(badge);
+  });
+}
+
+export const aggiornaImpostazioni = (modifiche: Partial<Impostazioni>) => db.impostazioni.update('app', modifiche);

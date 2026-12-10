@@ -17,6 +17,9 @@ const FORME = {
   scintilla: 'M12 3l2 6.5 6.5 2.5-6.5 2.5L12 21l-2-6.5L3.5 12 10 9.5z',
   freccia: 'M9 5l7 7-7 7',
   indietro: 'M15 5l-7 7 7 7',
+  lucchetto: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3',
+  play: 'M8 5l11 7-11 7z',
+  orologio: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3.5 2',
 } as const;
 
 export type NomeIcona = keyof typeof FORME;

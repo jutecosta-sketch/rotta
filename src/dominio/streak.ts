@@ -24,8 +24,10 @@ export function riuscito(area: AreaStreakGiorno, data: string, c: Contesto): boo
 const primoCheckin = (c: Contesto): string | undefined =>
   [...c.giorni.values()].filter((g) => g.checkin).map((g) => g.data).sort()[0];
 
-export function streakGiornaliera(area: AreaStreakGiorno, oggi: string, c: Contesto): Streak {
+/** Valore della streak giorno per giorno, con i jolly usati nella settimana. */
+export function andamentoStreak(area: AreaStreakGiorno, oggi: string, c: Contesto) {
   const inizio = primoCheckin(c);
+  const passi: { data: string; giorni: number; usati: number }[] = [];
   let conteggio = 0;
   let settimana = '';
   let usati = 0;
@@ -34,17 +36,24 @@ export function streakGiornaliera(area: AreaStreakGiorno, oggi: string, c: Conte
       settimana = lunedi(data);
       usati = 0;
     }
-    if (inPausa(area, data, c.vacanze)) continue;
-    if (data === oggi && !c.giorni.get(data)?.checkin) continue; // oggi non è ancora finito
-    if (riuscito(area, data, c)) conteggio++;
-    else if (conteggio > 0) {
-      if (usati < regoleAl(data, c.regole).jollySettimana) usati++;
-      else conteggio = 0;
+    const salta = inPausa(area, data, c.vacanze) || (data === oggi && !c.giorni.get(data)?.checkin); // oggi non è ancora finito
+    if (!salta) {
+      if (riuscito(area, data, c)) conteggio++;
+      else if (conteggio > 0) {
+        if (usati < regoleAl(data, c.regole).jollySettimana) usati++;
+        else conteggio = 0;
+      }
     }
+    passi.push({ data, giorni: conteggio, usati });
   }
-  if (settimana !== lunedi(oggi)) usati = 0;
+  return passi;
+}
+
+export function streakGiornaliera(area: AreaStreakGiorno, oggi: string, c: Contesto): Streak {
+  const ultimo = andamentoStreak(area, oggi, c).at(-1);
+  const usati = ultimo && lunedi(ultimo.data) === lunedi(oggi) ? ultimo.usati : 0;
   return {
-    giorni: conteggio,
+    giorni: ultimo?.giorni ?? 0,
     jollyRimasti: Math.max(regoleAl(oggi, c.regole).jollySettimana - usati, 0),
   };
 }

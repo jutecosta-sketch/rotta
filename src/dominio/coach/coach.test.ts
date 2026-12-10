@@ -196,7 +196,7 @@ describe('backup', () => {
   });
   it('esporta e reimporta le revisioni', () => {
     const rev = { settimana: data(0, 0), focus: 'cervicale', decisioni: [] } as unknown as Revisione;
-    const dati = { giorni: [], misure: [], vacanze: [], regole: [R], impostazioni: IMPOSTAZIONI_PREDEFINITE, revisioni: [rev] };
+    const dati = { giorni: [], misure: [], vacanze: [], regole: [R], impostazioni: IMPOSTAZIONI_PREDEFINITE, revisioni: [rev], xp: [], badge: [], sfide: [], focus: [] };
     expect(leggiBackup(creaBackup(dati)).revisioni).toEqual([rev]);
   });
 });

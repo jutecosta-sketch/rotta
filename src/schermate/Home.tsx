@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Distintivo, Icona } from '../componenti/Icona';
+import { BarraLivello } from '../componenti/Livello';
 import { Misure } from '../componenti/Misure';
 import { Anello, Barra, Carta } from '../componenti/ui';
 import { salvaGiorno } from '../db/db';
@@ -46,6 +47,8 @@ export function Home({ dati }: { dati: Dati }) {
           <p className="text-lg leading-snug font-semibold">{focus.testo}</p>
         </section>
       )}
+
+      <BarraLivello dati={dati} />
 
       {daRivedere && !dati.revisioni.some((x) => x.settimana === daRivedere) && (
         <a href="#/revisione" className="flex items-center gap-3 rounded-3xl border border-accento bg-carta p-4">
