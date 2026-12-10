@@ -42,6 +42,7 @@ export const IMPOSTAZIONI_PREDEFINITE: Impostazioni = {
   eserciziRecord: ['Trazioni', 'Flessioni'],
   timer: { lavoro: 25, pausa: 5, pausaLunga: 15, ogni: 4 },
   timerAttivo: null,
+  faseTimer: 'lavoro',
   livelloVisto: 1,
   nomi: {
     sonno: 'Sonno',

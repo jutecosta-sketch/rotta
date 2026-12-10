@@ -2,11 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import { Icona } from './componenti/Icona';
 import { Festa } from './componenti/Livello';
+import { SorveglianzaTimer } from './componenti/SorveglianzaTimer';
 import { leggiTutto, salvaPremi } from './db/db';
 import { oggiLogico } from './dominio/date';
 import { badgeNuovi } from './dominio/gioco/badge';
 import { guadagni } from './dominio/gioco/xp';
 import { Bacheca } from './schermate/Bacheca';
+import { Focus } from './schermate/Focus';
 import { Routine } from './schermate/Routine';
 import type { Dati } from './dominio/tipi';
 import { CheckIn } from './schermate/CheckIn';
@@ -28,6 +30,7 @@ const SCHERMATE = [
 // schermate raggiunte dalla home, senza voce nella barra
 const ALTRE: Partial<Record<string, (p: { dati: Dati }) => React.ReactNode>> = {
   '#/bacheca': Bacheca,
+  '#/focus': Focus,
   '#/routine-cervicale': ({ dati }) => <Routine dati={dati} tipo="cervicale" />,
   '#/routine-corpo': ({ dati }) => <Routine dati={dati} tipo="corpo" />,
 };
@@ -100,6 +103,7 @@ export function App() {
         </div>
       </nav>
       <Festa dati={dati} />
+      <SorveglianzaTimer timer={dati.impostazioni.timerAttivo} />
     </>
   );
 }

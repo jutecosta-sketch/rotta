@@ -34,3 +34,15 @@ describe('migrazione alla versione 2', () => {
     expect(regole[0].maxSchermo).toBe(180);
   });
 });
+
+describe('chiusura del timer', () => {
+  it('salva la sessione una sola volta, anche se l’app era chiusa', async () => {
+    const { db, concludiTimer, aggiornaImpostazioni } = await import('./db');
+    await aggiornaImpostazioni({ timerAttivo: { fase: 'lavoro', inizio: 1000, durata: 1_500_000 } });
+    expect(await concludiTimer(2000)).toBeNull();
+    expect(await concludiTimer(10_000_000)).not.toBeNull();
+    expect(await concludiTimer(10_000_000)).toBeNull();
+    expect(await db.focus.count()).toBe(1);
+    expect((await db.impostazioni.get('app'))!.faseTimer).toBe('pausa');
+  });
+});

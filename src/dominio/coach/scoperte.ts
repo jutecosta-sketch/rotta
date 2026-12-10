@@ -3,7 +3,7 @@ import type { Contesto } from '../punteggio';
 import { inPausa, regoleAl } from '../regole';
 import { minutiSera } from '../sonno';
 import { media } from '../statistiche';
-import type { AreaId, Giorno } from '../tipi';
+import type { AreaId, Giorno, SessioneFocus } from '../tipi';
 
 /** Soglie sotto le quali un collegamento non viene mostrato. */
 export const SOGLIE = {
@@ -13,6 +13,7 @@ export const SOGLIE = {
   priorita: 0.5, // priorità completate
   minutiLetto: 20,
   oreSonno: 0.4,
+  minutiFocus: 20,
 };
 
 export interface Scoperta {
@@ -26,7 +27,7 @@ const orario = (minuti: number) => {
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 };
 
-export function scoperte(c: Contesto): Scoperta[] {
+export function scoperte(c: Contesto, sessioni: SessioneFocus[] = []): Scoperta[] {
   const giorni = [...c.giorni.values()].filter((g) => g.checkin).sort((a, b) => a.data.localeCompare(b.data));
   if (giorni.length < SOGLIE.giorniMinimi) return [];
 
@@ -86,6 +87,25 @@ export function scoperte(c: Contesto): Scoperta[] {
     `Nelle notti dopo un allenamento hai dormito in media ${uno(a)} ore, nelle altre ${uno(b)}.`);
   confronta('cervicale-energia', (g) => valido('cervicale', g)?.cervicale, energia, SOGLIE.energia, (a, b) =>
     `Nei giorni con gli esercizi cervicale l’energia media è stata ${uno(a)}, senza ${uno(b)}.`);
+
+  // il focus si confronta solo da quando il timer è stato usato la prima volta
+  const inizioFocus = sessioni.map((s) => s.data).sort()[0];
+  const minutiFocus = (g: Giorno) =>
+    inizioFocus && g.data >= inizioFocus
+      ? sessioni.filter((s) => s.data === g.data).reduce((a, s) => a + s.minuti, 0)
+      : undefined;
+  confronta('sonno-focus', dormito, minutiFocus, SOGLIE.minutiFocus, (a, b) =>
+    `Nei giorni dopo almeno 7 ore di sonno hai fatto in media ${Math.round(a)} minuti di focus, contro ${Math.round(b)}.`);
+  confronta(
+    'focus-priorita',
+    (g) => {
+      const m = minutiFocus(g);
+      return m === undefined ? undefined : m > 0;
+    },
+    (g) => valido('produttivita', g)?.prioritaCompletate,
+    SOGLIE.priorita,
+    (a, b) => `Nei giorni con sessioni focus hai completato in media ${uno(a)} priorità, senza ${uno(b)}.`,
+  );
 
   return out;
 }

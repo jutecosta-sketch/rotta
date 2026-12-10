@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie';
 import { IMPOSTAZIONI_PREDEFINITE, REGOLE_PREDEFINITE } from '../dominio/predefiniti';
 import { aggiungiGiorni } from '../dominio/date';
 import { applicaModifica } from '../dominio/regole';
+import { faseDopo, scaduto, sessioneDa } from '../dominio/timer';
 import type { Dati, Giorno, Impostazioni, Misura, Regole, BadgeSbloccato, Revisione, SceltaSfida, SessioneFocus, Vacanza, VoceXp } from '../dominio/tipi';
 
 export const db = new Dexie('rotta') as Dexie & {
@@ -106,3 +107,17 @@ export async function salvaPremi(xp: VoceXp[], badge: BadgeSbloccato[]) {
 }
 
 export const aggiornaImpostazioni = (modifiche: Partial<Impostazioni>) => db.impostazioni.update('app', modifiche);
+
+/** Se il timer è scaduto salva la sessione e propone la fase successiva. Restituisce il timer chiuso. */
+export function concludiTimer(adesso: number) {
+  return db.transaction('rw', db.impostazioni, db.focus, async () => {
+    const imp = { ...IMPOSTAZIONI_PREDEFINITE, ...(await db.impostazioni.get('app')) };
+    const t = imp.timerAttivo;
+    if (!t || !scaduto(t, adesso)) return null;
+    if (t.fase === 'lavoro') await db.focus.put(sessioneDa(t));
+    const oggi = sessioneDa(t).data;
+    const sessioni = await db.focus.where('data').equals(oggi).count();
+    await db.impostazioni.update('app', { timerAttivo: null, faseTimer: faseDopo(t.fase, sessioni, imp.timer) });
+    return t;
+  });
+}

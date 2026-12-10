@@ -90,22 +90,18 @@ export function Home({ dati }: { dati: Dati }) {
         )}
       </Carta>
 
-      {(r.attive.cervicale || r.attive.corpo) && (
-        <div className="flex gap-3">
-          {r.attive.cervicale && (
-            <a href="#/routine-cervicale" className="flex flex-1 items-center gap-3 rounded-3xl border border-bordo bg-carta p-3 transition active:scale-95">
-              <Distintivo nome="cervicale" />
-              <span className="text-sm font-semibold">Inizia routine</span>
-            </a>
-          )}
-          {r.attive.corpo && (
-            <a href="#/routine-corpo" className="flex flex-1 items-center gap-3 rounded-3xl border border-bordo bg-carta p-3 transition active:scale-95">
-              <Distintivo nome="corpo" />
-              <span className="text-sm font-semibold">Corpo libero</span>
-            </a>
-          )}
-        </div>
-      )}
+      <div className="grid auto-cols-fr grid-flow-col gap-3">
+        {([
+          ['#/routine-cervicale', 'cervicale', 'Inizia routine', r.attive.cervicale],
+          ['#/routine-corpo', 'corpo', 'Corpo libero', r.attive.corpo],
+          ['#/focus', 'orologio', dati.impostazioni.timerAttivo ? 'Timer attivo' : 'Focus', true],
+        ] as const).filter((x) => x[3]).map(([href, icona, etichetta]) => (
+          <a key={href} href={href} className="flex flex-col items-center gap-2 rounded-3xl border border-bordo bg-carta p-3 text-center transition active:scale-95">
+            <Distintivo nome={icona} />
+            <span className="text-xs font-semibold">{etichetta}</span>
+          </a>
+        ))}
+      </div>
 
       {promemoria && <Misure misure={dati.misure} esercizi={dati.impostazioni.eserciziRecord} promemoria />}
 

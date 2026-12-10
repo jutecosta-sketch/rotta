@@ -33,7 +33,9 @@ export function Statistiche({ dati }: { dati: Dati }) {
     ['Dieta rispettata', scrivi(percentualePiena(s.map((x) => x.dieta)), '%')],
   ];
 
-  const trovate = scoperte(c);
+  const trovate = scoperte(c, dati.focus);
+  const focusDi = (inizio: string, fine: string) => dati.focus.filter((x) => x.data >= inizio && x.data <= fine);
+  const minuti = (inizio: string, fine: string) => focusDi(inizio, fine).reduce((a, x) => a + x.minuti, 0);
   const registrati = dati.giorni.filter((g) => g.checkin).length;
 
   return (
@@ -80,6 +82,10 @@ export function Statistiche({ dati }: { dati: Dati }) {
       {r.attive.schermo && <Grafico titolo="Tempo schermo" colore="var(--color-schermo)" dati={punti('schermo')} tipo="barre" riferimento={r.maxSchermo} unita=" min" nota={`limite ${r.maxSchermo} min`} />}
       {r.attive.produttivita && <Grafico titolo="Priorità completate" colore="var(--color-produttivita)" dati={punti('priorita')} tipo="barre" dominio={[0, 3]} />}
       {r.attive.energia && <Grafico titolo={nomi.energia} colore="var(--color-energia)" dati={punti('energia')} dominio={[1, 5]} />}
+      <Grafico titolo="Sessioni focus al giorno" tipo="barre" dati={s.map((x) => ({ data: x.data, valore: focusDi(x.data, x.data).length }))} />
+      <Grafico titolo="Minuti di focus al giorno" tipo="barre" unita=" min" dati={s.map((x) => ({ data: x.data, valore: minuti(x.data, x.data) }))} />
+      <Grafico titolo="Sessioni focus a settimana" tipo="barre" dati={settimane.map((d) => ({ data: d, valore: focusDi(d, aggiungiGiorni(d, 6)).length }))} />
+      <Grafico titolo="Minuti di focus a settimana" tipo="barre" unita=" min" dati={settimane.map((d) => ({ data: d, valore: minuti(d, aggiungiGiorni(d, 6)) }))} />
       <Grafico titolo="Peso" unita=" kg" dominio={['auto', 'auto']} dati={misure.map((m) => ({ data: m.data, valore: m.pesoKg ?? null }))} />
       <Grafico titolo="Girovita" unita=" cm" dominio={['auto', 'auto']} dati={misure.map((m) => ({ data: m.data, valore: m.vitaCm ?? null }))} />
       {dati.impostazioni.eserciziRecord.map((e) => (

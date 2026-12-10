@@ -75,6 +75,7 @@ export interface Impostazioni {
   eserciziRecord: string[];
   timer: ConfigTimer;
   timerAttivo: TimerAttivo | null;
+  faseTimer: FaseTimer; // la prossima fase proposta
   livelloVisto: number;
 }
 

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { buona, cattiva, data, settimana, VACANZA } from '../coach/fixture';
 import { IMPOSTAZIONI_PREDEFINITE, REGOLE_PREDEFINITE } from '../predefiniti';
 import { passi, segnaRoutine } from '../routine';
+import { scoperte } from '../coach/scoperte';
+import { avvia, faseDopo, ferma, orologio, restante, riprendi, scaduto, sessioneDa } from '../timer';
 import type { Dati, Giorno } from '../tipi';
 import { BADGE, badgeNuovi } from './badge';
 import { XP } from './config';
@@ -109,5 +111,36 @@ describe('routine guidata', () => {
   it('segna il check-in senza perdere il resto', () => {
     expect(segnaRoutine('cervicale', undefined)).toEqual({ cervicale: true });
     expect(segnaRoutine('corpo', { data: data(0, 0), allenamento: ['calcio'] })).toEqual({ allenamento: ['calcio', 'corpo'] });
+  });
+});
+
+describe('timer focus', () => {
+  const config = IMPOSTAZIONI_PREDEFINITE.timer;
+  const t0 = new Date(2026, 2, 2, 10, 0).getTime();
+  const min = 60_000;
+
+  it('si calcola dall’orario, anche dopo molto tempo', () => {
+    const t = avvia('lavoro', config, t0, 'Studio');
+    expect(restante(t, t0 + 10 * min)).toBe(15 * min);
+    expect(scaduto(t, t0 + 600 * min)).toBe(true);
+    expect(sessioneDa(t)).toEqual({ inizio: t0, data: '2026-03-02', minuti: 25, priorita: 'Studio' });
+  });
+  it('in pausa il tempo non scorre', () => {
+    const fermo = ferma(avvia('lavoro', config, t0), t0 + 5 * min);
+    expect(restante(fermo, t0 + 60 * min)).toBe(20 * min);
+    expect(scaduto(fermo, t0 + 60 * min)).toBe(false);
+    expect(restante(riprendi(fermo, t0 + 60 * min), t0 + 70 * min)).toBe(10 * min);
+  });
+  it('pausa lunga ogni quattro sessioni', () => {
+    expect(faseDopo('lavoro', 3, config)).toBe('pausa');
+    expect(faseDopo('lavoro', 4, config)).toBe('pausaLunga');
+    expect(faseDopo('pausa', 4, config)).toBe('lavoro');
+    expect(orologio(65_000)).toBe('1:05');
+  });
+  it('entra nei collegamenti del coach', () => {
+    const giorni = [...settimana(0, buona), ...settimana(1, cattiva)];
+    const focus = settimana(0, buona).map((g, i) => ({ inizio: i, data: g.data, minuti: 50 }));
+    const trovate = scoperte(contestoDa(dati(giorni)), focus).map((x) => x.id);
+    expect(trovate).toEqual(expect.arrayContaining(['sonno-focus', 'focus-priorita']));
   });
 });
