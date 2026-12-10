@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.claude/
+*.local
+*.log
+*.p12
+*.jks
+*.keystore

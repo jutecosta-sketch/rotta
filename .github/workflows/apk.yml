@@ -1,0 +1,49 @@
+name: Crea APK Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:apk
+
+      - name: Compila e firma
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/rotta.p12"
+            export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/rotta.p12"
+            cd android
+            bash ./gradlew assembleRelease -PversionCode=${{ github.run_number }}
+            cp app/build/outputs/apk/release/app-release.apk ../rotta.apk
+          else
+            echo "::warning::Chiave di firma assente: APK di prova, non aggiornabile senza disinstallare. Vedi README."
+            cd android
+            bash ./gradlew assembleDebug -PversionCode=${{ github.run_number }}
+            cp app/build/outputs/apk/debug/app-debug.apk ../rotta-prova.apk
+          fi
+
+      - name: Pubblica nelle Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "apk-${{ github.run_number }}" rotta*.apk --title "APK ${{ github.run_number }}" --notes "APK generato da ${{ github.sha }}" --latest

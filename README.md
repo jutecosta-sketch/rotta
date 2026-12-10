@@ -1,0 +1,111 @@
+# Rotta
+
+App personale per tracciare sonno, dieta, allenamento, cervicale, tempo schermo, priorità ed energia.
+Nessun server, nessun account: **i dati restano solo sul telefono**.
+
+## 1. Avviarla sul computer
+
+Serve [Node.js](https://nodejs.org) 24 o più recente. In PowerShell, dentro la cartella `rotta`:
+
+```powershell
+npm install
+```
+
+```powershell
+npm run dev
+```
+
+Apri l'indirizzo che compare (di solito http://localhost:5173/rotta/).
+
+Altri comandi: `npm test` (test dei calcoli), `npm run build` (versione finale).
+
+## 2. Pubblicarla su GitHub con GitHub Desktop
+
+1. In GitHub Desktop: **File → Add local repository…** e scegli la cartella `rotta`.
+2. In basso a sinistra scrivi un messaggio (es. `Prima versione`) e premi **Commit to main**.
+3. Premi **Publish repository**. Nome: `rotta`. **Togli la spunta a "Keep this code private"**:
+   con un account gratuito GitHub Pages richiede un repository pubblico (si vede il codice, non i tuoi dati).
+4. Sul sito del repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+5. Scheda **Actions → Pubblica su GitHub Pages**. Se la prima esecuzione è fallita (Pages non era ancora
+   attivo), aprila e premi **Re-run all jobs**.
+6. L'app sarà su `https://TUO-UTENTE.github.io/rotta/`.
+
+Ogni volta che fai commit e **Push origin**, il sito e l'APK vengono ricreati da soli.
+
+## 3. Chiave di firma dell'APK (una volta sola)
+
+Android aggiorna un'app solo se il nuovo APK è firmato con la stessa chiave. La chiave è nella cartella
+`rotta-chiave`, **accanto** a `rotta` (non dentro).
+
+> ⚠️ Non metterla mai nel repository e conservane una copia altrove (chiavetta o cloud privato).
+> Se la perdi, per aggiornare l'app dovrai disinstallarla, e con lei i dati (esporta prima un backup).
+
+Sul sito del repository: **Settings → Secrets and variables → Actions → New repository secret**,
+e crea questi due segreti:
+
+| Nome | Valore (contenuto del file) |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | `rotta-chiave\rotta.p12.base64.txt` |
+| `ANDROID_KEYSTORE_PASSWORD` | `rotta-chiave\password.txt` |
+
+Per copiare un file negli appunti, dalla cartella `rotta`:
+
+```powershell
+Get-Content ..\rotta-chiave\rotta.p12.base64.txt -Raw | Set-Clipboard
+```
+
+```powershell
+Get-Content ..\rotta-chiave\password.txt -Raw | Set-Clipboard
+```
+
+Poi **Actions → Crea APK Android → Run workflow**.
+
+## 4. Installare l'APK sul telefono
+
+1. Dal telefono apri `https://github.com/TUO-UTENTE/rotta/releases`.
+2. Nella release più recente scarica **`rotta.apk`**.
+3. Aprilo e consenti l'installazione da questa origine quando Android lo chiede.
+
+Se il file si chiama `rotta-prova.apk`, i segreti del punto 3 mancano: non usarlo per i tuoi dati veri,
+perché non si potrà aggiornare senza disinstallarlo.
+
+Per aggiornare, scarica il nuovo `rotta.apk` e installalo sopra: i dati restano.
+
+## 5. In alternativa: installarla da Chrome (PWA)
+
+1. Apri `https://TUO-UTENTE.github.io/rotta/` in **Chrome** sul telefono.
+2. Menu **⋮ → Aggiungi a schermata Home → Installa**.
+3. Dopo la prima apertura funziona anche senza rete.
+
+**Scegli APK oppure PWA**: sono due app distinte, con dati separati. Per passare dall'una all'altra usa
+**Impostazioni → Esporta backup** e poi **Importa backup**.
+
+## Backup
+
+I dati non vengono copiati da nessuna parte (anche il backup automatico di Android è disattivato).
+Ogni tanto vai in **Impostazioni → Esporta backup**: nell'APK si apre il menu *Condividi*
+(salva su Drive, invia a te stesso…), nella PWA il file finisce nei Download.
+
+## Come funzionano i calcoli
+
+- Il check-in di un giorno registra la notte appena passata. Prima delle 4 del mattino vale ancora il giorno prima.
+- Il limite per andare a letto è 00:30 se il giorno prima hai giocato a calcio.
+- Il primo pasto libero della settimana (lun-dom) vale 100, i successivi 50.
+- Streak: 1 jolly a settimana per ogni obiettivo. Per il sonno conta solo l'orario.
+- Un'area senza risposta non entra nel punteggio, ma per la streak è un giorno mancato.
+- Le aree in vacanza non contano per punteggio, streak e medie.
+- Se cambi un obiettivo o un peso, vale da quel giorno in poi.
+
+## Struttura del codice
+
+| Cartella | Contenuto |
+|---|---|
+| `src/dominio` | calcoli puri (punteggi, streak, pasto libero, vacanze) e test |
+| `src/db` | database Dexie ed esportazione |
+| `src/schermate`, `src/componenti` | interfaccia |
+| `android` | progetto Android (Capacitor) per l'APK |
+
+Il nome sotto l'icona si cambia in `src/app.config.ts` (per l'APK anche in
+`android/app/src/main/res/values/strings.xml`).
+
+Per le fasi 2 e 3: aggiungi `db.version(2)` in `src/db/db.ts` senza modificare la versione 1.
