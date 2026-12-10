@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Distintivo, Icona } from '../componenti/Icona';
+import { CartaSfida } from '../componenti/CartaSfida';
 import { BarraLivello } from '../componenti/Livello';
 import { Misure } from '../componenti/Misure';
 import { Anello, Barra, Carta } from '../componenti/ui';
@@ -94,6 +95,8 @@ export function Home({ dati }: { dati: Dati }) {
       {r.attive.produttivita && !inPausa('produttivita', oggi, dati.vacanze) && (
         <Priorita key={oggi} data={oggi} iniziali={giorno?.priorita} />
       )}
+
+      <CartaSfida dati={dati} />
 
       <Carta titolo="Questa settimana">
         <div className="flex flex-col gap-4">

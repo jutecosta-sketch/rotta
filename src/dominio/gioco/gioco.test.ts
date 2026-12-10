@@ -5,7 +5,8 @@ import type { Dati, Giorno } from '../tipi';
 import { BADGE, badgeNuovi } from './badge';
 import { XP } from './config';
 import { livelloDa, xpPerSalire } from './livelli';
-import { guadagni, totaleXp } from './xp';
+import { progresso, proposteSfide, sfidaDa, siPuoScegliere } from './sfide';
+import { contestoDa, guadagni, totaleXp } from './xp';
 
 export const dati = (giorni: Giorno[], extra: Partial<Dati> = {}): Dati => ({
   giorni, misure: [], vacanze: [], regole: [REGOLE_PREDEFINITE], impostazioni: IMPOSTAZIONI_PREDEFINITE,
@@ -70,5 +71,31 @@ describe('badge', () => {
     const misura = (n: number, v: number) => ({ settimana: data(n, 0), data: data(n, 6), record: { Trazioni: v } });
     expect(ids(dati([], { misure: [misura(0, 8)] }), data(1, 6))).not.toContain('record');
     expect(ids(dati([], { misure: [misura(0, 8), misura(1, 9)] }), data(1, 6))).toContain('record');
+  });
+});
+
+describe('sfide', () => {
+  const c = (giorni: Giorno[]) => contestoDa(dati(giorni));
+
+  it('si sceglie solo lunedì o martedì e una volta', () => {
+    expect(siPuoScegliere(data(1, 1), [])).toBe(true);
+    expect(siPuoScegliere(data(1, 2), [])).toBe(false);
+    expect(siPuoScegliere(data(1, 0), [{ settimana: data(1, 0), sfida: null }])).toBe(false);
+  });
+  it('propone 3 aree diverse, la prima sulla più debole', () => {
+    const settimanaScorsa = settimana(0, (i) => ({ ...buona(i), cervicale: false }));
+    const p = proposteSfide(data(1, 0), c(settimanaScorsa), []);
+    expect(p).toHaveLength(3);
+    expect(p[0].area).toBe('cervicale');
+    expect(new Set(p.map((s) => s.area)).size).toBe(3);
+  });
+  it('completata dà XP bonus e badge', () => {
+    const d = dati(settimana(0, buona), { sfide: [{ settimana: data(0, 0), sfida: 'cervicale-7' }] });
+    expect(guadagni(d, data(0, 6))).toContainEqual({ chiave: `sfida:${data(0, 0)}`, data: data(0, 0), punti: XP.sfida });
+    expect(ids(d, data(0, 6))).toContain('sfida-1');
+  });
+  it('la domanda nuova conta solo i sì', () => {
+    const giorni = settimana(0, (i) => ({ sfida: i < 4 }));
+    expect(progresso(sfidaDa('telefono-mattino')!, data(0, 0), c(giorni))).toMatchObject({ fatti: 4, completata: false });
   });
 });

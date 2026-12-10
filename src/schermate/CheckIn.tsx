@@ -4,6 +4,7 @@ import { Carta, Pulsante, Scelte, numero } from '../componenti/ui';
 import { salvaGiorno } from '../db/db';
 import { aggiungiGiorni, formatta, oggiLogico } from '../dominio/date';
 import { inPausa, regoleAl } from '../dominio/regole';
+import { sfidaAttiva } from '../dominio/gioco/sfide';
 import { limiteLetto } from '../dominio/sonno';
 import type { Allenamento, AreaId, Dati, Giorno } from '../dominio/tipi';
 
@@ -48,6 +49,7 @@ function Modulo({ data, dati }: { data: string; dati: Dati }) {
   const imposta = (m: Partial<Giorno>) => setG((x) => ({ ...x, ...m }));
   const attiva = (a: AreaId) => r.attive[a];
   const pausa = (a: AreaId) => (inPausa(a, data, dati.vacanze) ? 'in pausa' : undefined);
+  const sfida = sfidaAttiva(data, dati.sfide);
   const priorita = g.priorita?.filter((p) => p.trim()) ?? [];
 
   const cambiaAllenamento = (a: Allenamento) => {
@@ -65,6 +67,7 @@ function Modulo({ data, dati }: { data: string; dati: Dati }) {
       minutiSchermo: numero(schermo),
       prioritaCompletate: g.prioritaCompletate,
       energia: g.energia,
+      sfida: g.sfida,
       checkin: new Date().toISOString(),
     });
     location.hash = '#/';
@@ -164,6 +167,12 @@ function Modulo({ data, dati }: { data: string; dati: Dati }) {
         <Carta titolo={nomi.energia} icona="energia">
           <Scelte colonne={5} valore={g.energia} onScelta={(energia) => imposta({ energia })}
             opzioni={[[1, '😫 1'], [2, '😕 2'], [3, '😐 3'], [4, '🙂 4'], [5, '🤩 5']]} />
+        </Carta>
+      )}
+
+      {sfida?.domanda && (
+        <Carta titolo={sfida.domanda} icona="coppa" destra="sfida">
+          <Scelte colonne={2} valore={g.sfida} onScelta={(v) => imposta({ sfida: v })} opzioni={[[true, 'Sì'], [false, 'No']]} />
         </Carta>
       )}
 

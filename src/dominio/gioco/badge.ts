@@ -3,6 +3,7 @@ import { punteggioGiorno, type Contesto } from '../punteggio';
 import { inPausa } from '../regole';
 import { andamentoStreak, obiettivoSettimanale, riuscito, sessioniSettimana } from '../streak';
 import type { AreaId, AreaSettimanale, Dati } from '../tipi';
+import { completate } from './sfide';
 import { contestoDa } from './xp';
 
 interface Fatti {
@@ -106,6 +107,10 @@ export const BADGE: Badge[] = [
     quando: (f) => ennesimo(f.dati.focus.map((s) => s.data), 50) },
   { id: 'record', nome: 'Oltre il limite', descrizione: 'Batti un tuo record di ripetizioni.', icona: 'fiamma',
     quando: (f) => primoRecord(f.dati) },
+  { id: 'sfida-1', nome: 'Sfida accettata', descrizione: 'Completa la tua prima sfida settimanale.', icona: 'coppa',
+    quando: (f) => ennesimo(completate(f.dati.sfide, f.c).map((s) => s.settimana), 1) },
+  { id: 'sfide-5', nome: 'Lupo di mare', descrizione: 'Completa 5 sfide settimanali.', icona: 'coppa',
+    quando: (f) => ennesimo(completate(f.dati.sfide, f.c).map((s) => s.settimana), 5) },
   { id: 'revisione-4', nome: 'Cartografo', descrizione: 'Conferma 4 revisioni settimanali.', icona: 'coppa',
     quando: (f) => ennesimo(f.dati.revisioni.map((r) => r.settimana), 4) },
 ];

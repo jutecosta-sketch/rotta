@@ -4,6 +4,7 @@ import { inPausa } from '../regole';
 import { andamentoStreak, obiettivoSettimanale, riuscito, sessioniSettimana } from '../streak';
 import { AREE_SETTIMANALI, AREE_STREAK_GIORNO, type Dati, type VoceXp } from '../tipi';
 import { XP } from './config';
+import { completate } from './sfide';
 
 export const contestoDa = (d: Dati): Contesto => ({
   giorni: new Map(d.giorni.map((g) => [g.data, g])),
@@ -47,6 +48,8 @@ export function guadagni(dati: Dati, oggi: string): VoceXp[] {
   }
 
   for (const r of dati.revisioni) da(`revisione:${r.settimana}`, r.settimana, XP.revisione);
+
+  for (const s of completate(dati.sfide, c)) da(`sfida:${s.settimana}`, s.settimana, XP.sfida);
 
   const perGiorno = new Map<string, number>();
   for (const s of dati.focus) perGiorno.set(s.data, (perGiorno.get(s.data) ?? 0) + 1);

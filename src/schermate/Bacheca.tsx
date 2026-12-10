@@ -3,13 +3,16 @@ import { BarraLivello } from '../componenti/Livello';
 import { Titolo } from '../componenti/ui';
 import { formatta } from '../dominio/date';
 import { BADGE } from '../dominio/gioco/badge';
-import { totaleXp } from '../dominio/gioco/xp';
+import { progresso, sfidaDa } from '../dominio/gioco/sfide';
+import { contestoDa, totaleXp } from '../dominio/gioco/xp';
 import type { Dati } from '../dominio/tipi';
 
 export function Bacheca({ dati }: { dati: Dati }) {
   const presi = new Map(dati.badge.map((b) => [b.id, b.data]));
   // prima gli sbloccati, dal più recente
   const elenco = [...BADGE].sort((a, b) => (presi.get(b.id) ?? '').localeCompare(presi.get(a.id) ?? ''));
+  const c = contestoDa(dati);
+  const storico = [...dati.sfide].filter((s) => sfidaDa(s.sfida)).sort((a, b) => b.settimana.localeCompare(a.settimana));
 
   return (
     <>
@@ -32,6 +35,26 @@ export function Bacheca({ dati }: { dati: Dati }) {
           );
         })}
       </ul>
+      {storico.length > 0 && (
+        <>
+          <h2 className="px-1 font-semibold">Storico sfide</h2>
+          <ul className="flex flex-col gap-2">
+            {storico.map((s) => {
+              const sfida = sfidaDa(s.sfida)!;
+              const p = progresso(sfida, s.settimana, c);
+              return (
+                <li key={s.settimana} className="rounded-3xl border border-bordo bg-carta p-3 text-sm">
+                  <p>{sfida.titolo}</p>
+                  <p className="text-xs text-tenue">
+                    Settimana del {formatta(s.settimana, { day: 'numeric', month: 'short' })} ·{' '}
+                    <span className={p.completata ? 'text-bene' : ''}>{p.completata ? 'completata' : `${p.fatti}/${p.su}`}</span>
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
     </>
   );
 }
