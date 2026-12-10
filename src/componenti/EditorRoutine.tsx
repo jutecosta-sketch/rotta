@@ -44,7 +44,7 @@ export function EditorRoutine({ dati, tipo }: { dati: Dati; tipo: TipoRoutine })
 function Quantita({ valore, onSalva }: { valore: number; onSalva: (v: number) => void }) {
   const [testo, setTesto] = useState(String(valore));
   return (
-    <input inputMode="numeric" className="w-16 text-center text-sm" aria-label="Durata o ripetizioni" value={testo}
+    <input inputMode="numeric" className="w-16 flex-none text-center text-sm" aria-label="Durata o ripetizioni" value={testo}
       onChange={(e) => setTesto(e.target.value)}
       onBlur={() => {
         const v = Math.round(numero(testo) ?? 0);

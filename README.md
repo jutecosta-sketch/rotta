@@ -29,6 +29,20 @@ Dove modificare il Coach (`src/dominio/coach`):
 | `revisione.ts` | riepilogo settimanale |
 | `fixture.ts` | settimane di esempio per i test |
 
+## Gioco, routine e focus
+
+- **XP e livelli** (barra in home → Bacheca): contano anche i giorni passati. Gli XP registrati non vengono mai
+  tolti. Valori e nomi dei livelli sono in `src/dominio/gioco/config.ts`.
+- **Badge:** 20, ognuno sbloccabile una volta. Si aggiungono in `src/dominio/gioco/badge.ts`.
+- **Sfide:** il lunedì o il martedì in home scegli una delle tre proposte (o nessuna). Alcune aggiungono una
+  domanda sì/no al check-in, solo per quella settimana. Elenco in `src/dominio/gioco/sfide.ts`.
+- **Routine guidata:** pulsante in home; esercizi e ordine in Opzioni. La lista iniziale è solo un esempio:
+  adattala alle indicazioni del tuo fisioterapista e fermati se un esercizio fa male. Alla fine segna da sola
+  il check-in di oggi.
+- **Record:** il massimo di ripetizioni si inserisce con le misure settimanali.
+- **Timer focus:** resta preciso anche chiudendo l'app, perché si calcola dall'orario di inizio. Suono e
+  vibrazione arrivano **solo ad app aperta**: non ci sono notifiche ad app chiusa.
+
 ## Aggiornare l'app
 
 1. Sul telefono: **Opzioni → Esporta backup**.
@@ -140,5 +154,5 @@ Ogni tanto vai in **Opzioni → Esporta backup**: nell'APK si apre il menu *Cond
 Il nome sotto l'icona si cambia in `src/app.config.ts` (per l'APK anche in
 `android/app/src/main/res/values/strings.xml`).
 
-Il database è alla versione 2 (tabella `revisioni`). Per estenderlo aggiungi `db.version(3)` in `src/db/db.ts`
-senza modificare le precedenti. I backup della versione 1 si importano ancora.
+Il database è alla versione 3 (tabelle `revisioni`, `xp`, `badge`, `sfide`, `focus`). Per estenderlo aggiungi
+`db.version(4)` in `src/db/db.ts` senza modificare le precedenti. I backup delle versioni 1 e 2 si importano ancora.
